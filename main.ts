@@ -42,6 +42,7 @@ if (posts.length < 1 || posts.length > 4) {
 const addressPattern =
   /^(https?:\/\/)?(www\.|mobile\.)?(x\.com|twitter\.com)\/.+\/status\/\d+$/;
 const seenIds = new Set<string>();
+let handle: string | undefined;
 for (const entry of posts) {
   if (typeof entry !== 'string' || !addressPattern.test(entry)) {
     console.error(`Not an X post address: ${String(entry)}`);
@@ -53,6 +54,23 @@ for (const entry of posts) {
     process.exit(1);
   }
   seenIds.add(id);
+  // The bounty reads every post from one X account: all four addresses
+  // must name the same handle, or the entry is refused.
+  const entryHandle = entry.match(
+    /(?:x\.com|twitter\.com)\/([^/]+)\/status\//,
+  )?.[1];
+  if (entryHandle === undefined) {
+    console.error(`Unreadable handle in post address: ${entry}`);
+    process.exit(1);
+  }
+  if (handle === undefined) {
+    handle = entryHandle;
+  } else if (handle !== entryHandle) {
+    console.error(
+      `Posts must all come from one X account: ${handle} vs ${entryHandle}.`,
+    );
+    process.exit(1);
+  }
 }
 
 mkdirSync(outputDir, { recursive: true });
